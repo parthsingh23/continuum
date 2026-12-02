@@ -2,7 +2,7 @@
 
 ## Design goal
 
-Continuum is local-first. The browser should accept edits without waiting for the network, preserve them across reloads, and synchronize only after the server can safely acknowledge them.
+Continuum is local-first. The browser should accept edits without waiting for the network, preserve them across reloads, reconstruct the user’s operational context, and synchronize only after the server can safely acknowledge them. A workspace state includes content plus UI position, workflow stage, selected components, navigation trail, unfinished draft, temporary calculations, and focus context. Permissions are never trusted from a saved client snapshot: the API rechecks authenticated ownership on every operation.
 
 ## Data flow
 
