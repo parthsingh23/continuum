@@ -115,7 +115,7 @@ export async function saveWorkspaceAndQueue(workspace: Workspace): Promise<void>
         operationId: previous?.operationId ?? crypto.randomUUID(),
         expectedVersion: previous?.expectedVersion ?? workspace.remoteVersion ?? 0,
         title: workspace.title,
-        state: { note: workspace.note, tasks: workspace.tasks },
+        state: { note: workspace.note, tasks: workspace.tasks, context: workspace.context },
         queuedAt: previous?.queuedAt ?? new Date().toISOString(),
       };
       outbox.put(pending);
