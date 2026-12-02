@@ -80,6 +80,19 @@ def test_workspace_data_is_private_to_owner(client: TestClient) -> None:
     register(client, "two@example.com")
     response = client.get(f"/api/v1/workspaces/{workspace_id}")
     assert response.status_code == 404
+    denied_sync = client.post(
+        f"/api/v1/workspaces/{workspace_id}/sync",
+        json={
+            "operation_id": "7f9094f7-3e5f-42f0-9e4a-cd1e77a8218c",
+            "expected_version": 1,
+            "title": "Unauthorized",
+            "state": {},
+        },
+    )
+    assert denied_sync.status_code == 404
+    denied_delete = client.delete(f"/api/v1/workspaces/{workspace_id}")
+    assert denied_delete.status_code == 404
+    assert client.get("/api/v1/workspaces").json() == []
 
 
 
