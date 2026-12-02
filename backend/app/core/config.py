@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
     database_url: str = "postgresql+psycopg://continuum:change-me@localhost:5432/continuum"
     cors_origins: str = "http://localhost:3000"
+    secret_key: str = "development-only-change-this-secret-key"
+    session_cookie_name: str = "continuum_session"
+    session_ttl_minutes: int = 60 * 24 * 7
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 

@@ -2,13 +2,33 @@ name: CI
 
 on:
   push:
-    branches: [main, submission]
+    branches: [main, submission, feature/remote-sync]
   pull_request:
-    branches: [main, submission]
+    branches: [main, submission, feature/remote-sync]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: continuum
+          POSTGRES_PASSWORD: continuum
+          POSTGRES_DB: continuum
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U continuum -d continuum"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://continuum:continuum@localhost:5432/continuum
     defaults:
       run:
         working-directory: backend
@@ -20,6 +40,9 @@ jobs:
           cache: pip
       - run: python -m pip install -e ".[dev]"
       - run: ruff check app tests
+      - run: alembic upgrade head
+      - run: alembic downgrade base
+      - run: alembic upgrade head
       - run: pytest
 
   frontend:
@@ -35,6 +58,21 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm install
+      - run: node --check public/sw.js
+      - run: node -e "JSON.parse(require('node:fs').readFileSync('public/manifest.webmanifest', 'utf8'))"
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
+
+  containers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose configuration
+        run: docker compose --env-file .env.compose.example config --quiet
+      - name: Validate Caddy configuration
+        run: docker run --rm -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" -e APP_DOMAIN=example.com -e ACME_EMAIL=admin@example.com caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Build API image
+        run: docker build -f Dockerfile.backend -t continuum-api:test .
+      - name: Build frontend image
+        run: docker build -f Dockerfile.frontend -t continuum-web:test .
