@@ -85,7 +85,7 @@ def test_workspace_data_is_private_to_owner(client: TestClient) -> None:
 
 def test_snapshot_restore_creates_new_version_and_retry_is_idempotent(client: TestClient) -> None:
     register(client)
-    created = client.post("/api/v1/workspaces", json={"title": "Timeline", "state": {"note": "first", "tasks": []}})
+    created = client.post("/api/v1/workspaces", json={"title": "Timeline", "state": {"note": "first", "tasks": [], "context": {"activePanel": "activity", "workflowStage": "review", "selectedComponents": ["Report"], "navigationPath": ["Home", "Activity"], "unsavedDraft": "pending thought", "temporaryCalculation": {"expression": "7 * 8", "result": "56"}, "lastFocusedField": "draft"}}})
     workspace_id = created.json()["id"]
     first_update = {
         "operation_id": "18f7d79e-fd11-4d9e-a7c0-8d7f6a1a0e3c",
@@ -104,6 +104,8 @@ def test_snapshot_restore_creates_new_version_and_retry_is_idempotent(client: Te
     assert restored.status_code == 200
     assert restored.json()["version"] == 3
     assert restored.json()["state"]["note"] == "first"
+    assert restored.json()["state"]["context"]["activePanel"] == "activity"
+    assert restored.json()["state"]["context"]["temporaryCalculation"]["result"] == "56"
 
     later_update = {
         "operation_id": "4a54d84b-b4b2-4d52-a0d4-b4d06d33d9f1",
@@ -117,6 +119,7 @@ def test_snapshot_restore_creates_new_version_and_retry_is_idempotent(client: Te
     assert replay.status_code == 200
     assert replay.json()["version"] == 3
     assert replay.json()["state"]["note"] == "first"
+    assert replay.json()["state"]["context"]["workflowStage"] == "review"
     assert replay.json()["idempotent_replay"] is True
 
 
