@@ -652,9 +652,9 @@ export default function WorkspaceApp() {
                   </div>
                 </div>
               </div>
-            ) : (
+            ) : !activeWorkspace ? (
               <div className="grid min-h-80 place-items-center rounded-2xl border border-dashed border-white/10 p-8 text-center"><div><p className="text-lg font-medium">Start with a workspace</p><p className="mt-2 text-sm text-slate-500">Create one from the left panel. It will be saved locally.</p></div></div>
-            )}
+            ) : null}
 
             {conflict && activeWorkspace && (
               <div className="mt-5 rounded-2xl border border-amber-300/30 bg-amber-300/[0.06] p-5">
