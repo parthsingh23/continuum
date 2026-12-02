@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 from pwdlib import PasswordHash
@@ -19,7 +19,7 @@ def verify_password(password: str, hashed: str) -> bool:
 
 
 def create_session_token(user_id: str) -> str:
-    expires = datetime.now(timezone.utc) + timedelta(minutes=settings.session_ttl_minutes)
+    expires = datetime.now(UTC) + timedelta(minutes=settings.session_ttl_minutes)
     return jwt.encode({"sub": user_id, "exp": expires}, settings.secret_key, algorithm=ALGORITHM)
 
 
