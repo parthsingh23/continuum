@@ -132,8 +132,7 @@ export default function WorkspaceApp() {
     }
   }, [refreshPending]);
 
-  async function authenticate(event: FormEvent<HTMLFormElement>, mode: "login" | "register") {
-    event.preventDefault();
+  async function authenticate(mode: "login" | "register") {
     setError("");
     try {
       const current = await apiRequest<RemoteUser>(`/auth/${mode}`, {
@@ -324,7 +323,11 @@ export default function WorkspaceApp() {
 
   async function removeActive() {
     if (!activeWorkspace) return;
-    if (!window.confirm(`Delete “${activeWorkspace.title}” from this browser? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete “${activeWorkspace.title}” from this browser and server? This cannot be undone.`)) return;
+    if (activeWorkspace.remoteId && (!user || !online)) {
+      setError("Sign in and reconnect before deleting a workspace that has already synchronized.");
+      return;
+    }
     try {
       if (activeWorkspace.remoteId && user && online) {
         await apiRequest<void>(`/workspaces/${activeWorkspace.remoteId}`, { method: "DELETE" });
@@ -377,15 +380,14 @@ export default function WorkspaceApp() {
                   <button onClick={signOut} className="text-xs text-slate-400 underline">Sign out</button>
                 </div>
               ) : (
-                <form className="space-y-2" onSubmit={(event) => void authenticate(event, "login")}>
+                <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); void authenticate("login"); }}>
                   <p className="text-sm font-semibold">Connect your account</p>
                   <input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email address" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm outline-none focus:border-indigo-300/60" />
                   <input type="password" required minLength={10} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Password (10+ characters)" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm outline-none focus:border-indigo-300/60" />
                   <div className="flex gap-2">
                     <button className="flex-1 rounded-lg bg-indigo-300 px-3 py-2 text-xs font-semibold text-slate-950">Sign in</button>
                     <button type="button" onClick={(event) => {
-                      const form = event.currentTarget.form;
-                      if (form?.reportValidity()) void authenticate({ ...({ preventDefault: () => {} } as FormEvent<HTMLFormElement>), currentTarget: form } as FormEvent<HTMLFormElement>, "register");
+                      if (event.currentTarget.form?.reportValidity()) void authenticate("register");
                     }} className="rounded-lg border border-white/10 px-3 py-2 text-xs">Create account</button>
                   </div>
                 </form>
