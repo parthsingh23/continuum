@@ -47,6 +47,16 @@ function defaultWorkspaceContext(): WorkspaceContext {
     inProgressAction: { label: "", currentStep: 0, totalSteps: 0 },
   };
 }
+function normalizeWorkspaceContext(context?: Partial<WorkspaceContext>): WorkspaceContext {
+  const defaults = defaultWorkspaceContext();
+  return {
+    ...defaults,
+    ...context,
+    temporaryCalculation: { ...defaults.temporaryCalculation, ...context?.temporaryCalculation },
+    inProgressAction: { ...defaults.inProgressAction, ...context?.inProgressAction },
+  };
+}
+
 function makeWorkspace(title: string): Workspace {
   const now = new Date().toISOString();
   return { id: crypto.randomUUID(), title, note: "", tasks: [], context: defaultWorkspaceContext(), createdAt: now, updatedAt: now };
@@ -96,7 +106,7 @@ export default function WorkspaceApp() {
     [workspaces, activeId],
   );
 
-  const activeContext = activeWorkspace?.context ?? defaultWorkspaceContext();
+  const activeContext = normalizeWorkspaceContext(activeWorkspace?.context);
 
   const refreshPending = useCallback(async () => {
     setPendingCount((await listPendingSync()).length);
@@ -193,7 +203,7 @@ export default function WorkspaceApp() {
           title: remote.title,
           note: remote.state.note ?? "",
           tasks: remote.state.tasks ?? [],
-          context: remote.state.context ?? defaultWorkspaceContext(),
+          context: normalizeWorkspaceContext(remote.state.context),
           createdAt: existing?.createdAt ?? remote.created_at,
           updatedAt: remote.updated_at,
           remoteId: remote.id,
@@ -256,7 +266,7 @@ export default function WorkspaceApp() {
           // A retried create at version 1 can safely receive this device's queued edits.
           if (remote.title !== operation.title || remote.state.note !== operation.state.note ||
               JSON.stringify(remote.state.tasks ?? []) !== JSON.stringify(operation.state.tasks ?? []) ||
-              JSON.stringify(remote.state.context ?? defaultWorkspaceContext()) !== JSON.stringify(operation.state.context ?? defaultWorkspaceContext())) {
+              JSON.stringify(normalizeWorkspaceContext(remote.state.context)) !== JSON.stringify(normalizeWorkspaceContext(operation.state.context))) {
             remote = await apiRequest<RemoteWorkspace>(`/workspaces/${remote.id}/sync`, {
               method: "POST",
               body: JSON.stringify({
@@ -340,7 +350,7 @@ export default function WorkspaceApp() {
         title: result.title,
         note: result.state.note ?? "",
         tasks: result.state.tasks ?? [],
-        context: result.state.context ?? defaultWorkspaceContext(),
+        context: normalizeWorkspaceContext(result.state.context),
         remoteVersion: result.version,
         updatedAt: new Date().toISOString(),
       };
@@ -362,7 +372,7 @@ export default function WorkspaceApp() {
         title: conflict.currentState.title,
         note: conflict.currentState.note ?? "",
         tasks: conflict.currentState.tasks ?? [],
-        context: conflict.currentState.context ?? defaultWorkspaceContext(),
+        context: normalizeWorkspaceContext(conflict.currentState.context),
         remoteVersion: conflict.currentVersion,
         updatedAt: new Date().toISOString(),
       };
@@ -430,7 +440,7 @@ export default function WorkspaceApp() {
         ...workspace,
         remoteId: undefined,
         remoteVersion: undefined,
-        context: workspace.context ?? defaultWorkspaceContext(),
+        context: normalizeWorkspaceContext(workspace.context),
       }));
       await replaceWorkspaces(imported);
       for (const workspace of imported) await saveWorkspaceAndQueue(workspace);
