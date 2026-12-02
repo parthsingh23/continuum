@@ -1,40 +1,44 @@
-# Demo script (4–5 minutes)
+# Judge demo script (6–7 minutes)
 
-## 1. Introduce the problem (30 seconds)
+## 1. State the problem (30 seconds)
 
-“Work gets interrupted by dropped connections and browser restarts. Continuum is a local-first workspace prototype that keeps notes and tasks available in the browser.”
+“Continuum protects work from unreliable connectivity. It stores changes locally first, then reconciles with a server using version checks so one device cannot silently overwrite another.”
 
-## 2. Create and edit real data (75 seconds)
+## 2. Offline-first workflow (60 seconds)
 
-1. Create a workspace named `Hackathon research`.
-2. Add two tasks and write a short note.
-3. Rename the workspace.
-4. Complete one task and remove another.
+1. Sign in or create an account.
+2. Create a workspace with a note and two tasks.
+3. Use DevTools Network > Offline.
+4. Edit the note and tasks.
+5. Refresh while offline.
+6. Show that the local workspace remains and the pending counter is non-zero.
 
-## 3. Prove persistence (45 seconds)
+## 3. Synchronize (45 seconds)
 
-1. Refresh the page.
-2. Reopen the workspace.
-3. Show that the title, note, and tasks remain because they were stored in IndexedDB.
+1. Restore network connectivity.
+2. Click Sync now.
+3. Show the pending count drop and the server version appear beside the workspace.
+4. Open the API docs or snapshots panel to show server acknowledgement and recovery points.
 
-## 4. Demonstrate offline editing (60 seconds)
+## 4. Cross-device continuity (60 seconds)
 
-1. Use browser developer tools Network > Offline, or disconnect the network.
-2. Confirm the UI reports offline mode.
-3. Add a task and change the note.
-4. Refresh while still offline.
-5. Reopen the workspace and show that local edits remain available.
+The frontend currently lacks automatic remote-to-local hydration in a fresh browser profile. Use the authenticated API's `GET /workspaces` endpoint to demonstrate that the account's remote workspace is available to the second device. Do not claim that the second browser UI automatically imports it yet.
 
-## 5. Demonstrate backup portability (45 seconds)
+## 5. Demonstrate conflict handling (90 seconds)
 
-1. Export the workspace JSON.
-2. Import the JSON backup.
-3. Explain that this is a portable recovery path for the prototype, not automatic cross-device sync.
+1. Use two browser profiles with the same workspace.
+2. Make a change in profile A and sync.
+3. Make a different change in profile B using its older base version.
+4. Sync profile B.
+5. Show the 409 conflict and pending local state.
+6. Demonstrate “Use server version” and “Keep my changes and reapply”.
 
-## 6. Explain the distributed-systems roadmap (45 seconds)
+## 6. Demonstrate recovery (45 seconds)
 
-Describe the intended idempotent outbox, version-based optimistic concurrency, 409 conflict response, and server snapshots. State clearly that remote sync, login, and PostgreSQL workspace persistence are not implemented.
+1. Open server recovery points.
+2. Restore an older snapshot.
+3. Show that the restored content is recorded as a new version, not by rewriting history.
 
-## Reset
+## 7. Close with engineering choices (45 seconds)
 
-Delete test workspaces in the UI or clear this site's storage from browser developer tools. Export any data needed before resetting.
+Explain the IndexedDB outbox, stable operation IDs, PostgreSQL transaction, row locking, optimistic concurrency, and explicit conflict resolution. State the limitations: manual sync, no CRDT collaboration, no offline remote-delete tombstones, and no password recovery/rate limiting.
