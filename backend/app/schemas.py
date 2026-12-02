@@ -43,6 +43,7 @@ class SnapshotResponse(BaseModel):
 
 
 class WorkspaceResponse(BaseModel):
+    idempotent_replay: bool = False
     id: str
     title: str
     version: int
