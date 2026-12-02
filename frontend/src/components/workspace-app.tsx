@@ -10,13 +10,13 @@ import {
   replaceWorkspaces,
   saveWorkspaceAndQueue,
 } from "@/lib/workspace-db";
-import type { PendingSync, Workspace, WorkspaceBackup, WorkspaceTask } from "@/lib/workspace-types";
+import type { PendingSync, Workspace, WorkspaceBackup, WorkspaceContext, WorkspaceTask } from "@/lib/workspace-types";
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1").replace(/\/$/, "");
 
 type RemoteUser = { id: string; email: string };
-type RemoteWorkspace = { id: string; version: number; title: string; state: { note?: string; tasks?: WorkspaceTask[] }; created_at: string; updated_at: string; idempotent_replay?: boolean };
-type RemoteSnapshot = { version: number; title: string; state: { note?: string; tasks?: WorkspaceTask[] } };
+type RemoteWorkspace = { id: string; version: number; title: string; state: { note?: string; tasks?: WorkspaceTask[]; context?: WorkspaceContext }; created_at: string; updated_at: string; idempotent_replay?: boolean };
+type RemoteSnapshot = { version: number; title: string; state: { note?: string; tasks?: WorkspaceTask[]; context?: WorkspaceContext } };
 
 async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
@@ -35,9 +35,20 @@ async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+function defaultWorkspaceContext(): WorkspaceContext {
+  return {
+    activePanel: "workspace",
+    workflowStage: "draft",
+    selectedComponents: [],
+    navigationPath: ["Home", "Workspace"],
+    unsavedDraft: "",
+    temporaryCalculation: { expression: "", result: "" },
+    lastFocusedField: "workspace-title",
+  };
+}
 function makeWorkspace(title: string): Workspace {
   const now = new Date().toISOString();
-  return { id: crypto.randomUUID(), title, note: "", tasks: [], createdAt: now, updatedAt: now };
+  return { id: crypto.randomUUID(), title, note: "", tasks: [], context: defaultWorkspaceContext(), createdAt: now, updatedAt: now };
 }
 
 function downloadBackup(workspaces: Workspace[]) {
@@ -71,7 +82,7 @@ export default function WorkspaceApp() {
   const [password, setPassword] = useState("");
   const [user, setUser] = useState<RemoteUser | null>(null);
   const [snapshots, setSnapshots] = useState<RemoteSnapshot[]>([]);
-  const [conflict, setConflict] = useState<{ currentVersion: number; currentState: { title: string; note?: string; tasks?: WorkspaceTask[] } } | null>(null);
+  const [conflict, setConflict] = useState<{ currentVersion: number; currentState: { title: string; note?: string; tasks?: WorkspaceTask[]; context?: WorkspaceContext } } | null>(null);
   const [online, setOnline] = useState(false);
   const [ready, setReady] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -83,6 +94,8 @@ export default function WorkspaceApp() {
     () => workspaces.find((workspace) => workspace.id === activeId) ?? null,
     [workspaces, activeId],
   );
+
+  const activeContext = activeWorkspace?.context ?? defaultWorkspaceContext();
 
   const refreshPending = useCallback(async () => {
     setPendingCount((await listPendingSync()).length);
@@ -179,6 +192,7 @@ export default function WorkspaceApp() {
           title: remote.title,
           note: remote.state.note ?? "",
           tasks: remote.state.tasks ?? [],
+          context: remote.state.context ?? defaultWorkspaceContext(),
           createdAt: existing?.createdAt ?? remote.created_at,
           updatedAt: remote.updated_at,
           remoteId: remote.id,
@@ -240,7 +254,8 @@ export default function WorkspaceApp() {
           }
           // A retried create at version 1 can safely receive this device's queued edits.
           if (remote.title !== operation.title || remote.state.note !== operation.state.note ||
-              JSON.stringify(remote.state.tasks ?? []) !== JSON.stringify(operation.state.tasks ?? [])) {
+              JSON.stringify(remote.state.tasks ?? []) !== JSON.stringify(operation.state.tasks ?? []) ||
+              JSON.stringify(remote.state.context ?? defaultWorkspaceContext()) !== JSON.stringify(operation.state.context ?? defaultWorkspaceContext())) {
             remote = await apiRequest<RemoteWorkspace>(`/workspaces/${remote.id}/sync`, {
               method: "POST",
               body: JSON.stringify({
@@ -324,6 +339,7 @@ export default function WorkspaceApp() {
         title: result.title,
         note: result.state.note ?? "",
         tasks: result.state.tasks ?? [],
+        context: result.state.context ?? defaultWorkspaceContext(),
         remoteVersion: result.version,
         updatedAt: new Date().toISOString(),
       };
@@ -345,6 +361,7 @@ export default function WorkspaceApp() {
         title: conflict.currentState.title,
         note: conflict.currentState.note ?? "",
         tasks: conflict.currentState.tasks ?? [],
+        context: conflict.currentState.context ?? defaultWorkspaceContext(),
         remoteVersion: conflict.currentVersion,
         updatedAt: new Date().toISOString(),
       };
@@ -386,7 +403,7 @@ export default function WorkspaceApp() {
     }
   }
 
-  async function updateActive(patch: Partial<Pick<Workspace, "title" | "note" | "tasks">>) {
+  async function updateActive(patch: Partial<Pick<Workspace, "title" | "note" | "tasks" | "context">>) {
     if (!activeWorkspace) return;
     const updated = { ...activeWorkspace, ...patch, updatedAt: new Date().toISOString() };
     await persist(updated, "Saved locally. Remote sync is queued.");
@@ -536,6 +553,62 @@ export default function WorkspaceApp() {
               {activeWorkspace && <button disabled={syncing} onClick={removeActive} className="rounded-lg border border-rose-400/20 px-3 py-2 text-xs text-rose-200 hover:bg-rose-400/10">Delete workspace</button>}
             </div>
 
+            {activeWorkspace && (
+              <div className="mb-5 rounded-2xl border border-indigo-300/20 bg-indigo-300/[0.035] p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-200">Recoverable state capsule</p>
+                    <p className="mt-1 text-xs text-slate-400">Continuum preserves more than document content: where you were, what you selected, and unfinished work.</p>
+                  </div>
+                  <span className="rounded-full border border-emerald-300/20 px-2.5 py-1 text-[11px] text-emerald-200">Owner · checked by API</span>
+                </div>
+                <div className="mt-4 grid gap-4 md:grid-cols-2">
+                  <div>
+                    <label className="mb-2 block text-xs text-slate-400" htmlFor="active-panel">Active UI position</label>
+                    <select id="active-panel" value={activeContext.activePanel} onChange={(event) => void updateActive({ context: { ...activeContext, activePanel: event.target.value as WorkspaceContext["activePanel"], navigationPath: [...activeContext.navigationPath.slice(-3), event.target.value] } })} className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
+                      <option value="workspace">Workspace editor</option>
+                      <option value="activity">Activity and workflow</option>
+                      <option value="recovery">Recovery timeline</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-xs text-slate-400" htmlFor="workflow-stage">Workflow stage</label>
+                    <select id="workflow-stage" value={activeContext.workflowStage} onChange={(event) => void updateActive({ context: { ...activeContext, workflowStage: event.target.value as WorkspaceContext["workflowStage"] } })} className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
+                      <option value="draft">Draft</option>
+                      <option value="in-progress">In progress</option>
+                      <option value="review">Review</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <p className="mb-2 text-xs text-slate-400">Selected components</p>
+                  <div className="flex flex-wrap gap-2">
+                    {["Brief", "Dataset", "Analysis", "Dashboard", "Report"].map((component) => {
+                      const selected = activeContext.selectedComponents.includes(component);
+                      return <button key={component} onClick={() => {
+                        const selectedComponents = selected ? activeContext.selectedComponents.filter((item) => item !== component) : [...activeContext.selectedComponents, component];
+                        void updateActive({ context: { ...activeContext, selectedComponents } });
+                      }} className={selected ? "rounded-full border border-indigo-300/50 bg-indigo-300/15 px-3 py-1.5 text-xs text-indigo-100" : "rounded-full border border-white/10 px-3 py-1.5 text-xs text-slate-400"}>{selected ? "✓ " : "+ "}{component}</button>;
+                    })}
+                  </div>
+                </div>
+                <div className="mt-4 grid gap-4 md:grid-cols-2">
+                  <div>
+                    <label className="mb-2 block text-xs text-slate-400" htmlFor="unfinished-draft">Unfinished work / unsaved draft</label>
+                    <textarea id="unfinished-draft" value={activeContext.unsavedDraft} maxLength={4000} onFocus={() => void updateActive({ context: { ...activeContext, lastFocusedField: "unfinished-draft" } })} onChange={(event) => void updateActive({ context: { ...activeContext, unsavedDraft: event.target.value, lastFocusedField: "unfinished-draft" } })} placeholder="Capture an unfinished thought or partial action…" className="min-h-24 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm leading-5 outline-none focus:border-indigo-300/60" />
+                  </div>
+                  <div>
+                    <p className="mb-2 text-xs text-slate-400">Temporary calculation</p>
+                    <input value={activeContext.temporaryCalculation.expression} onChange={(event) => void updateActive({ context: { ...activeContext, temporaryCalculation: { ...activeContext.temporaryCalculation, expression: event.target.value } } })} placeholder="Expression / working" className="mb-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none focus:border-indigo-300/60" />
+                    <input value={activeContext.temporaryCalculation.result} onChange={(event) => void updateActive({ context: { ...activeContext, temporaryCalculation: { ...activeContext.temporaryCalculation, result: event.target.value } } })} placeholder="Intermediate result" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none focus:border-indigo-300/60" />
+                  </div>
+                </div>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[11px] text-slate-500">
+                  <span>Navigation: {activeContext.navigationPath.join(" / ")}</span>
+                  <span>Last focused: {activeContext.lastFocusedField}</span>
+                </div>
+              </div>
+            )}
             {activeWorkspace ? (
               <div className="grid gap-5 xl:grid-cols-2">
                 <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
