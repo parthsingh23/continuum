@@ -7,7 +7,13 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.dependencies import get_current_user
 from app.models import SyncOperation, User, Workspace, WorkspaceSnapshot
-from app.schemas import SnapshotResponse, SyncRequest, SyncResponse, WorkspaceCreate, WorkspaceResponse
+from app.schemas import (
+    SnapshotResponse,
+    SyncRequest,
+    SyncResponse,
+    WorkspaceCreate,
+    WorkspaceResponse,
+)
 
 router = APIRouter(tags=["workspaces"])
 
