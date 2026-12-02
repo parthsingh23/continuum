@@ -1,24 +1,29 @@
-# Submission checklist
+# Submission readiness checklist
 
-## Repository
+## Functional
+- [ ] Register, login, logout, and reload session.
+- [ ] Create workspace and sync to PostgreSQL.
+- [ ] Verify a repeated create does not create duplicates.
+- [ ] Edit offline, refresh, reconnect, and sync.
+- [ ] Verify pending outbox survives browser restart.
+- [ ] Verify authenticated workspace listing in a second browser profile.
+- [ ] Trigger a stale version conflict from two clients.
+- [ ] Test both conflict resolution paths.
+- [ ] Restore an older snapshot and verify version increments.
+- [ ] Verify one account cannot read or mutate another account's workspace.
+- [ ] Verify deletion is blocked offline for remote workspaces.
 
-- [ ] Confirm the final submission branch is the branch requested by the hackathon.
-- [ ] Confirm GitHub Actions is green for the exact submitted commit.
-- [ ] Confirm the repository contains no secrets, local environment files, or generated build output.
-- [ ] Confirm README setup instructions work on a clean machine.
+## Engineering
+- [ ] Run Alembic migrations on a clean PostgreSQL database.
+- [ ] Run backend Ruff and pytest.
+- [ ] Run frontend lint, typecheck, and production build.
+- [ ] Verify readiness returns 503 when PostgreSQL is unavailable.
+- [ ] Configure production secret, HTTPS, and exact CORS origins.
+- [ ] Run a security review and test rate limiting before public production use.
 
-## Product demo
-
-- [ ] Create, edit, rename, and delete a workspace.
-- [ ] Refresh and verify IndexedDB persistence.
-- [ ] Go offline and edit a workspace.
-- [ ] Refresh while offline and verify local data remains available.
-- [ ] Export and import a JSON backup.
-- [ ] Record a short demo using the supplied script.
-
-## Submission details
-
-- [ ] Add the deployed application URL if deployment is available.
-- [ ] Add the demo video URL.
-- [ ] Confirm whether the organizer expects a specific branch, form, or repository URL.
-- [ ] Do not claim remote sync, authentication, or PostgreSQL persistence unless those features have been implemented and tested.
+## Submission
+- [ ] Deploy frontend and backend.
+- [ ] Configure production PostgreSQL and backups.
+- [ ] Record the demo video.
+- [ ] Add deployment and demo URLs to README.
+- [ ] Confirm organizer's required branch and submission form.
