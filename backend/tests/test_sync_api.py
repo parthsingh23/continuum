@@ -120,4 +120,5 @@ def test_workspace_creation_with_same_client_id_is_retryable(client: TestClient)
     assert first.status_code == 201
     assert second.status_code == 201
     assert first.json()["id"] == second.json()["id"]
+    assert second.json()["idempotent_replay"] is True
     assert len(client.get("/api/v1/workspaces").json()) == 1
