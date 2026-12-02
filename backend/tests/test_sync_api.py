@@ -43,7 +43,7 @@ def register(client: TestClient, email: str = "one@example.com") -> None:
 
 def test_workspace_sync_is_versioned_and_idempotent(client: TestClient) -> None:
     register(client)
-    created = client.post("/api/v1/workspaces", json={"title": "Research", "state": {"note": "v1", "tasks": []}})
+    created = client.post("/api/v1/workspaces", json={"title": "Research", "state": {"note": "v1", "tasks": [], "context": {"activePanel": "activity", "workflowStage": "review", "selectedComponents": ["Dataset"], "navigationPath": ["Home", "Activity"], "unsavedDraft": "unfinished", "temporaryCalculation": {"expression": "12 * 4", "result": "48"}, "lastFocusedField": "draft"}}})
     assert created.status_code == 201
     workspace = created.json()
     workspace_id = workspace["id"]
@@ -52,11 +52,13 @@ def test_workspace_sync_is_versioned_and_idempotent(client: TestClient) -> None:
         "operation_id": "8e7df3f8-3f30-4f38-b9f4-8a0f86df5e92",
         "expected_version": 1,
         "title": "Research",
-        "state": {"note": "updated", "tasks": []},
+        "state": {"note": "updated", "tasks": [], "context": {"activePanel": "recovery", "workflowStage": "in-progress", "selectedComponents": ["Analysis"], "navigationPath": ["Home", "Recovery"], "unsavedDraft": "next step", "temporaryCalculation": {"expression": "5 + 8", "result": "13"}, "lastFocusedField": "draft"}},
     }
     first = client.post(f"/api/v1/workspaces/{workspace_id}/sync", json=operation)
     assert first.status_code == 200
     assert first.json()["version"] == 2
+    assert first.json()["state"]["context"]["activePanel"] == "recovery"
+    assert first.json()["state"]["context"]["temporaryCalculation"]["result"] == "13"
 
     replay = client.post(f"/api/v1/workspaces/{workspace_id}/sync", json=operation)
     assert replay.status_code == 200
