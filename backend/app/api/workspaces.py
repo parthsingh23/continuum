@@ -24,6 +24,18 @@ def as_response(workspace: Workspace, replay: bool = False) -> dict:
     }
 
 
+def as_snapshot_response(snapshot: WorkspaceSnapshot) -> dict:
+    return {
+        "id": snapshot.workspace_id,
+        "title": snapshot.title,
+        "version": snapshot.version,
+        "state": snapshot.state,
+        "created_at": snapshot.created_at,
+        "updated_at": snapshot.created_at,
+        "idempotent_replay": True,
+    }
+
+
 def owned_workspace(db: Session, user: User, workspace_id: str, *, lock: bool = False) -> Workspace:
     query = select(Workspace).where(Workspace.id == workspace_id, Workspace.owner_id == user.id)
     if lock:
@@ -45,7 +57,10 @@ def create_workspace(payload: WorkspaceCreate, db: Session = Depends(get_db), us
             if existing.owner_id != user.id:
                 raise HTTPException(status_code=409, detail={"code": "WORKSPACE_ID_ALREADY_CLAIMED"})
             return as_response(existing)
-    workspace = Workspace(id=str(payload.id) if payload.id else None, owner_id=user.id, title=title, state=payload.state, version=1)
+    workspace_values = {"owner_id": user.id, "title": title, "state": payload.state, "version": 1}
+    if payload.id:
+        workspace_values["id"] = str(payload.id)
+    workspace = Workspace(**workspace_values)
     db.add(workspace)
     db.flush()
     db.add(WorkspaceSnapshot(workspace_id=workspace.id, version=1, title=workspace.title, state=workspace.state))
@@ -80,7 +95,11 @@ def sync_workspace(workspace_id: UUID, payload: SyncRequest, db: Session = Depen
     if previous:
         if previous.workspace_id != workspace.id:
             raise HTTPException(status_code=409, detail={"code": "IDEMPOTENCY_KEY_REUSED"})
-        return as_response(workspace, replay=True)
+        snapshot_result = db.scalar(select(WorkspaceSnapshot).where(
+            WorkspaceSnapshot.workspace_id == workspace.id,
+            WorkspaceSnapshot.version == previous.resulting_version,
+        ))
+        return as_snapshot_response(snapshot_result) if snapshot_result else as_response(workspace, replay=True)
 
     if workspace.version != payload.expected_version:
         raise HTTPException(status_code=409, detail={
