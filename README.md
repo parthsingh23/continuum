@@ -25,6 +25,8 @@ Continuum is an offline-first workspace built around one promise: your work rema
 - **SQLAlchemy 2 + PostgreSQL:** authoritative remote state and operation ledger.
 - **Alembic:** versioned database migrations.
 
+Detailed design: [sync protocol and failure model](docs/sync-protocol.md) · [security model](docs/security-model.md).
+
 The browser writes locally first. A remote acknowledgement is recorded only after the API confirms the operation. A version conflict leaves the outbox entry in place until the user chooses a resolution.
 
 ## Run locally (Windows PowerShell)
