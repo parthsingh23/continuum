@@ -4,10 +4,10 @@
 
 “Continuum protects work from unreliable connectivity. It stores changes locally first, then reconciles with a server using version checks so one device cannot silently overwrite another.”
 
-## 2. Offline-first workflow (60 seconds)
+## 2. Offline-first workflow (75 seconds)\n\n1. Install the PWA from the browser if supported, or confirm the service worker is active in DevTools > Application.
 
 1. Sign in or create an account.
-2. Create a workspace with a note and two tasks.\n3. Open the Activity tab, change the workflow stage, select components, and enter an unfinished draft plus a temporary calculation.\n4. Return to the Workspace tab and note the current UI position.
+2. Create a workspace with a note and two tasks.\n4. Open the Activity tab, change the workflow stage, select components, and enter an unfinished draft plus a temporary calculation.\n4. Return to the Workspace tab and note the current UI position.
 3. Use DevTools Network > Offline.
 4. Edit the note and tasks.
 5. Refresh while offline.
