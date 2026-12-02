@@ -91,6 +91,24 @@ npm run typecheck
 npm run build
 ```
 
+## Run the full stack with Docker Compose
+
+This is the quickest way to start PostgreSQL, run the Alembic migration, start FastAPI, and serve the Next.js frontend through a same-origin API proxy.
+
+```powershell
+Copy-Item .env.compose.example .env
+```
+
+Edit the root `.env`. Use a long alphanumeric database password and a separate random signing secret. Then:
+
+```powershell
+docker compose up --build
+```
+
+Open http://localhost:3000. The API is also bound to localhost:8000 for local inspection. PostgreSQL data is stored in the named `continuum-postgres` volume.
+
+For a public deployment, put the stack behind an HTTPS reverse proxy, set `ENVIRONMENT=production`, set `APP_ORIGIN` to the exact HTTPS frontend origin, replace both secrets, and configure persistent database backups. Do not expose the database port publicly.
+
 ## Sync protocol
 
 A new workspace uses its client-generated UUID as the server ID. This makes workspace creation retryable if the server commits but the browser loses the response.
