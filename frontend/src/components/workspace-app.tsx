@@ -15,7 +15,7 @@ import type { PendingSync, Workspace, WorkspaceBackup, WorkspaceTask } from "@/l
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1").replace(/\/$/, "");
 
 type RemoteUser = { id: string; email: string };
-type RemoteWorkspace = { id: string; version: number; title: string; state: { note?: string; tasks?: WorkspaceTask[] } };
+type RemoteWorkspace = { id: string; version: number; title: string; state: { note?: string; tasks?: WorkspaceTask[] }; created_at: string; updated_at: string };
 type RemoteSnapshot = { version: number; title: string; state: { note?: string; tasks?: WorkspaceTask[] } };
 
 async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -156,6 +156,48 @@ export default function WorkspaceApp() {
       setMessage("Signed out. Your local workspaces remain on this device.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not sign out.");
+    }
+  }
+
+  async function restoreCloud() {
+    if (!user || !online) return;
+    setError("");
+    try {
+      const [remoteRows, localRows, pendingRows] = await Promise.all([
+        apiRequest<RemoteWorkspace[]>("/workspaces"),
+        listWorkspaces(),
+        listPendingSync(),
+      ]);
+      const pendingIds = new Set(pendingRows.map((item) => item.workspaceId));
+      const localById = new Map(localRows.map((item) => [item.id, item]));
+      const merged = [...localRows];
+      for (const remote of remoteRows) {
+        const existing = localById.get(remote.id);
+        if (existing && pendingIds.has(existing.id)) continue;
+        const restored: Workspace = {
+          id: remote.id,
+          title: remote.title,
+          note: remote.state.note ?? "",
+          tasks: remote.state.tasks ?? [],
+          createdAt: existing?.createdAt ?? remote.created_at,
+          updatedAt: remote.updated_at,
+          remoteId: remote.id,
+          remoteVersion: remote.version,
+        };
+        if (existing) {
+          const index = merged.findIndex((item) => item.id === existing.id);
+          merged[index] = restored;
+        } else {
+          merged.push(restored);
+        }
+        await putWorkspace(restored);
+      }
+      merged.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      setWorkspaces(merged);
+      setActiveId((current) => current ?? merged[0]?.id ?? null);
+      setMessage(`Restored ${remoteRows.length} server workspace(s). Local pending edits were preserved.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not restore server workspaces.");
     }
   }
 
@@ -411,7 +453,7 @@ export default function WorkspaceApp() {
               {user ? (
                 <div className="space-y-3">
                   <div><p className="text-xs text-slate-500">SIGNED IN</p><p className="mt-1 break-all text-sm">{user.email}</p></div>
-                  <button onClick={signOut} className="text-xs text-slate-400 underline">Sign out</button>
+                  <div className="flex items-center justify-between gap-3"><button onClick={() => void restoreCloud()} disabled={!online} className="text-xs text-indigo-200 underline disabled:opacity-40">Restore from cloud</button><button onClick={signOut} className="text-xs text-slate-400 underline">Sign out</button></div>
                 </div>
               ) : (
                 <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); void authenticate("login"); }}>
