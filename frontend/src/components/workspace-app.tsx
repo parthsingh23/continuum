@@ -289,6 +289,7 @@ export default function WorkspaceApp() {
     }
     const rebased: Workspace = { ...activeWorkspace, remoteVersion: conflict.currentVersion };
     await putWorkspace(rebased);
+    await removePendingSync(rebased.id);
     await saveWorkspaceAndQueue(rebased);
     setWorkspaces((current) => current.map((item) => item.id === rebased.id ? rebased : item));
     setConflict(null);
