@@ -15,6 +15,7 @@ export type WorkspaceContext = {
     result: string;
   };
   lastFocusedField: string;
+  inProgressAction: { label: string; currentStep: number; totalSteps: number };
 };
 
 export type Workspace = {
