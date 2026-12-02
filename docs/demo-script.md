@@ -25,7 +25,7 @@
 1. Open a private/incognito browser window or a second browser profile.
 2. Sign in using the same account.
 3. Click **Restore from cloud**.
-4. Open the restored workspace and show its server version.\n5. Show that its active panel, workflow stage, selected components, navigation, unfinished draft, and temporary calculation were restored.
+4. Open the restored workspace and show its server version.\n5. Show that its active panel, workflow stage, selected components, navigation trail, unfinished draft, partial-action progress, and temporary calculation were restored.
 5. Make a small change on the second profile and sync it.
 
 ## 5. Demonstrate conflict handling (90 seconds)
