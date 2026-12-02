@@ -11,10 +11,21 @@ export type Workspace = {
   tasks: WorkspaceTask[];
   createdAt: string;
   updatedAt: string;
+  remoteId?: string;
+  remoteVersion?: number;
 };
 
 export type WorkspaceBackup = {
   schemaVersion: 1;
   exportedAt: string;
   workspaces: Workspace[];
+};
+
+export type PendingSync = {
+  workspaceId: string;
+  operationId: string;
+  expectedVersion: number;
+  title: string;
+  state: { note: string; tasks: WorkspaceTask[] };
+  queuedAt: string;
 };
