@@ -196,6 +196,7 @@ export default function WorkspaceApp() {
       setWorkspaces(merged);
       setActiveId((current) => current ?? merged[0]?.id ?? null);
       setMessage(`Restored ${remoteRows.length} server workspace(s). Local pending edits were preserved.`);
+      await loadSnapshots(merged.find((item) => item.id === activeId) ?? merged[0] ?? null);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not restore server workspaces.");
     }
@@ -224,6 +225,19 @@ export default function WorkspaceApp() {
               state: operation.state,
             }),
           });
+          // A previous create may have committed even if its response was lost.
+          // If the queued state is newer, immediately apply it as a versioned update.
+          if (remote.title !== operation.title || JSON.stringify(remote.state) !== JSON.stringify(operation.state)) {
+            remote = await apiRequest<RemoteWorkspace>(`/workspaces/${remote.id}/sync`, {
+              method: "POST",
+              body: JSON.stringify({
+                operation_id: operation.operationId,
+                expected_version: remote.version,
+                title: operation.title,
+                state: operation.state,
+              }),
+            });
+          }
         } else {
           remote = await apiRequest<RemoteWorkspace>(`/workspaces/${local.remoteId}/sync`, {
             method: "POST",
@@ -479,14 +493,14 @@ export default function WorkspaceApp() {
 
             <form onSubmit={createWorkspace} className="flex gap-2">
               <input aria-label="New workspace name" value={newTitle} onChange={(event) => setNewTitle(event.target.value)} placeholder="Workspace name" maxLength={80} className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm outline-none focus:border-indigo-300/60" />
-              <button disabled={!ready || !newTitle.trim()} className="rounded-xl bg-indigo-300 px-3 text-sm font-semibold text-slate-950 disabled:opacity-40" aria-label="Create workspace">＋</button>
+              <button disabled={!ready || syncing || !newTitle.trim()} className="rounded-xl bg-indigo-300 px-3 text-sm font-semibold text-slate-950 disabled:opacity-40" aria-label="Create workspace">＋</button>
             </form>
 
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs text-slate-500"><span>WORKSPACES</span><span>{workspaces.length}</span></div>
               {workspaces.length === 0 && <p className="rounded-xl border border-dashed border-white/10 p-4 text-sm text-slate-500">No workspaces yet.</p>}
               {workspaces.map((workspace) => (
-                <button key={workspace.id} onClick={() => setActiveId(workspace.id)} className={`w-full rounded-xl border p-3 text-left transition ${activeId === workspace.id ? "border-indigo-300/40 bg-indigo-300/10" : "border-white/10 bg-white/[0.025] hover:bg-white/[0.06]"}`}>
+                <button disabled={syncing} key={workspace.id} onClick={() => setActiveId(workspace.id)} className={`w-full rounded-xl border p-3 text-left transition ${activeId === workspace.id ? "border-indigo-300/40 bg-indigo-300/10" : "border-white/10 bg-white/[0.025] hover:bg-white/[0.06]"}`}>
                   <span className="block truncate text-sm font-medium">{workspace.title}</span>
                   <span className="mt-1 block text-xs text-slate-500">{workspace.tasks.filter((task) => task.completed).length}/{workspace.tasks.length} tasks · {workspace.remoteVersion ? `server v${workspace.remoteVersion}` : "local only"}</span>
                 </button>
@@ -495,7 +509,7 @@ export default function WorkspaceApp() {
 
             <div className="flex flex-wrap gap-2 border-t border-white/10 pt-5">
               <button onClick={() => downloadBackup(workspaces)} disabled={!workspaces.length} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 disabled:opacity-40">Export backup</button>
-              <label className="cursor-pointer rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/[0.05]">Import backup<input type="file" accept="application/json,.json" onChange={importBackup} className="sr-only" /></label>
+              <label className="cursor-pointer rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/[0.05]">Import backup<input disabled={syncing} type="file" accept="application/json,.json" onChange={importBackup} className="sr-only" /></label>
             </div>
           </aside>
 
@@ -506,22 +520,22 @@ export default function WorkspaceApp() {
                 <h2 className="text-2xl font-semibold tracking-tight">{activeWorkspace?.title ?? "Nothing open yet"}</h2>
                 <p className="mt-1 text-sm text-slate-500">Local edits are immediate. Server updates require an acknowledgement.</p>
               </div>
-              {activeWorkspace && <button onClick={removeActive} className="rounded-lg border border-rose-400/20 px-3 py-2 text-xs text-rose-200 hover:bg-rose-400/10">Delete workspace</button>}
+              {activeWorkspace && <button disabled={syncing} onClick={removeActive} className="rounded-lg border border-rose-400/20 px-3 py-2 text-xs text-rose-200 hover:bg-rose-400/10">Delete workspace</button>}
             </div>
 
             {activeWorkspace ? (
               <div className="grid gap-5 xl:grid-cols-2">
                 <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
                   <label className="mb-2 block text-sm font-medium" htmlFor="workspace-title">Workspace title</label>
-                  <input id="workspace-title" value={activeWorkspace.title} maxLength={80} onChange={(event) => void updateActive({ title: event.target.value })} className="mb-5 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none focus:border-indigo-300/60" />
+                  <input disabled={syncing} id="workspace-title" value={activeWorkspace.title} maxLength={80} onChange={(event) => void updateActive({ title: event.target.value })} className="mb-5 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none focus:border-indigo-300/60" />
                   <label className="mb-2 block text-sm font-medium" htmlFor="workspace-note">Notes</label>
-                  <textarea id="workspace-note" value={activeWorkspace.note} maxLength={20000} onChange={(event) => void updateActive({ note: event.target.value })} placeholder="Capture context, decisions, links, and the next thing to do…" className="min-h-64 w-full resize-y rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm leading-6 outline-none focus:border-indigo-300/60" />
+                  <textarea disabled={syncing} id="workspace-note" value={activeWorkspace.note} maxLength={20000} onChange={(event) => void updateActive({ note: event.target.value })} placeholder="Capture context, decisions, links, and the next thing to do…" className="min-h-64 w-full resize-y rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm leading-6 outline-none focus:border-indigo-300/60" />
                 </div>
                 <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
                   <div className="mb-4 flex items-center justify-between"><h3 className="text-sm font-semibold">Tasks</h3><span className="text-xs text-slate-500">{activeWorkspace.tasks.filter((task) => task.completed).length} of {activeWorkspace.tasks.length} complete</span></div>
                   <form onSubmit={addTask} className="mb-4 flex gap-2">
-                    <input value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} placeholder="Add a task…" maxLength={160} className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none focus:border-indigo-300/60" />
-                    <button disabled={!taskTitle.trim()} className="rounded-xl bg-indigo-300 px-4 text-sm font-semibold text-slate-950 disabled:opacity-40">Add</button>
+                    <input disabled={syncing} value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} placeholder="Add a task…" maxLength={160} className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none focus:border-indigo-300/60" />
+                    <button disabled={syncing || !taskTitle.trim()} className="rounded-xl bg-indigo-300 px-4 text-sm font-semibold text-slate-950 disabled:opacity-40">Add</button>
                   </form>
                   <div className="space-y-2">
                     {activeWorkspace.tasks.map((task) => (
