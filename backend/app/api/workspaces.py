@@ -39,7 +39,13 @@ def create_workspace(payload: WorkspaceCreate, db: Session = Depends(get_db), us
     title = payload.title.strip()
     if not title:
         raise HTTPException(status_code=422, detail={"code": "EMPTY_TITLE"})
-    workspace = Workspace(owner_id=user.id, title=title, state=payload.state, version=1)
+    if payload.id:
+        existing = db.get(Workspace, str(payload.id))
+        if existing:
+            if existing.owner_id != user.id:
+                raise HTTPException(status_code=409, detail={"code": "WORKSPACE_ID_ALREADY_CLAIMED"})
+            return as_response(existing)
+    workspace = Workspace(id=str(payload.id) if payload.id else None, owner_id=user.id, title=title, state=payload.state, version=1)
     db.add(workspace)
     db.flush()
     db.add(WorkspaceSnapshot(workspace_id=workspace.id, version=1, title=workspace.title, state=workspace.state))
