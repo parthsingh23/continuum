@@ -118,7 +118,19 @@ def list_snapshots(workspace_id: UUID, db: Session = Depends(get_db), user: User
 
 @router.post("/workspaces/{workspace_id}/snapshots/{version}/restore", response_model=SyncResponse)
 def restore_snapshot(workspace_id: UUID, version: int, payload: SyncRequest, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
+    try:
+        UUID(payload.operation_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail={"code": "INVALID_OPERATION_ID"}) from exc
     workspace = owned_workspace(db, user, str(workspace_id), lock=True)
+    previous = db.scalar(select(SyncOperation).where(
+        SyncOperation.user_id == user.id,
+        SyncOperation.operation_id == payload.operation_id,
+    ))
+    if previous:
+        if previous.workspace_id != workspace.id:
+            raise HTTPException(status_code=409, detail={"code": "IDEMPOTENCY_KEY_REUSED"})
+        return as_response(workspace, replay=True)
     snapshot = db.scalar(select(WorkspaceSnapshot).where(
         WorkspaceSnapshot.workspace_id == workspace.id,
         WorkspaceSnapshot.version == version,
