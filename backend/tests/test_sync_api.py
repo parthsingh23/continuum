@@ -103,9 +103,18 @@ def test_snapshot_restore_creates_new_version_and_retry_is_idempotent(client: Te
     assert restored.json()["version"] == 3
     assert restored.json()["state"]["note"] == "first"
 
+    later_update = {
+        "operation_id": "4a54d84b-b4b2-4d52-a0d4-b4d06d33d9f1",
+        "expected_version": 3,
+        "title": "Timeline",
+        "state": {"note": "fourth", "tasks": []},
+    }
+    assert client.post(f"/api/v1/workspaces/{workspace_id}/sync", json=later_update).json()["version"] == 4
+
     replay = client.post(f"/api/v1/workspaces/{workspace_id}/snapshots/1/restore", json=restore)
     assert replay.status_code == 200
     assert replay.json()["version"] == 3
+    assert replay.json()["state"]["note"] == "first"
     assert replay.json()["idempotent_replay"] is True
 
 
