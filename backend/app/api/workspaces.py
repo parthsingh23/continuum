@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -146,3 +146,11 @@ def restore_snapshot(workspace_id: UUID, version: int, payload: SyncRequest, db:
     db.commit()
     db.refresh(workspace)
     return as_response(workspace)
+
+
+@router.delete("/workspaces/{workspace_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_workspace(workspace_id: UUID, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> Response:
+    workspace = owned_workspace(db, user, str(workspace_id), lock=True)
+    db.delete(workspace)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
