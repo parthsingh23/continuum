@@ -62,7 +62,7 @@ def create_workspace(payload: WorkspaceCreate, db: Session = Depends(get_db), us
         if existing:
             if existing.owner_id != user.id:
                 raise HTTPException(status_code=409, detail={"code": "WORKSPACE_ID_ALREADY_CLAIMED"})
-            return as_response(existing)
+            return as_response(existing, replay=True)
     workspace_values = {"owner_id": user.id, "title": title, "state": payload.state, "version": 1}
     if payload.id:
         workspace_values["id"] = str(payload.id)
