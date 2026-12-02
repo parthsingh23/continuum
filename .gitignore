@@ -20,3 +20,8 @@ coverage/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Generated files
+*.egg-info/
+*.tsbuildinfo
+audit-report.json
