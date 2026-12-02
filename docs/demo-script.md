@@ -22,7 +22,11 @@
 
 ## 4. Cross-device continuity (60 seconds)
 
-The frontend currently lacks automatic remote-to-local hydration in a fresh browser profile. Use the authenticated API's `GET /workspaces` endpoint to demonstrate that the account's remote workspace is available to the second device. Do not claim that the second browser UI automatically imports it yet.
+1. Open a private/incognito browser window or a second browser profile.
+2. Sign in using the same account.
+3. Click **Restore from cloud**.
+4. Open the restored workspace and show its server version.
+5. Make a small change on the second profile and sync it.
 
 ## 5. Demonstrate conflict handling (90 seconds)
 
