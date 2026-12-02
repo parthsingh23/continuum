@@ -1,6 +1,7 @@
 "use client";
 
 import { ChangeEvent, FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   deleteWorkspace,
   listWorkspaces,
@@ -56,7 +57,7 @@ export default function WorkspaceApp() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState("");
   const [taskTitle, setTaskTitle] = useState("");
-  const [online, setOnline] = useState(true);
+  const [online, setOnline] = useState(false);
   const [ready, setReady] = useState(false);
   const [message, setMessage] = useState("Loading your local workspaces…");
   const [error, setError] = useState("");
@@ -71,8 +72,6 @@ export default function WorkspaceApp() {
     const refresh = () => setOnline(navigator.onLine);
     window.addEventListener("online", refresh);
     window.addEventListener("offline", refresh);
-    setOnline(navigator.onLine);
-
     listWorkspaces()
       .then((items) => {
         if (!alive) return;
@@ -183,7 +182,7 @@ export default function WorkspaceApp() {
     <main className="min-h-screen px-5 py-6 sm:px-8 lg:px-12">
       <div className="mx-auto max-w-7xl">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
-          <a href="/" className="text-xl font-semibold tracking-tight">continuum<span className="text-indigo-300">.</span></a>
+          <Link href="/" className="text-xl font-semibold tracking-tight">continuum<span className="text-indigo-300">.</span></Link>
           <div className="flex flex-wrap items-center gap-3">
             <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs ${online ? "border-emerald-400/20 text-emerald-200" : "border-amber-400/20 text-amber-200"}`}>
               <span className={`h-2 w-2 rounded-full ${online ? "bg-emerald-400" : "bg-amber-400"}`} />
