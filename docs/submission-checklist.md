@@ -5,6 +5,7 @@
 - [ ] Create workspace and sync to PostgreSQL.
 - [ ] Verify a repeated create does not create duplicates.
 - [ ] Edit offline, refresh, reconnect, and sync.
+- [ ] Verify active UI panel, workflow stage, selected components, navigation trail, unfinished draft, partial-action progress, and temporary calculation survive refresh and cloud restore.
 - [ ] Verify pending outbox survives browser restart.
 - [ ] Verify authenticated workspace listing in a second browser profile.
 - [ ] Trigger a stale version conflict from two clients.
