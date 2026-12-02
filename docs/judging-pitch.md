@@ -2,13 +2,13 @@
 
 ## One-line positioning
 
-**Continuum is a local-first workspace that preserves user work through network failures and prevents stale devices from silently overwriting newer state.**
+**Continuum is a local-first state continuity layer that reconstructs both workspace data and the user’s operational context across devices, while preventing stale devices from silently overwriting newer state.**
 
 ## 60-second pitch
 
 “Most web apps treat a lost connection as a broken experience. Continuum treats connectivity as an unreliable dependency.
 
-When you edit a workspace, the browser commits the change to IndexedDB immediately and records a durable pending operation. You can continue working offline and reload without losing that work.
+When you edit a workspace, the browser commits both its content and operational state to IndexedDB immediately and records a durable pending operation. That includes the active UI panel, workflow stage, selected components, navigation, unfinished draft, and temporary calculations. You can continue working offline and reload without losing that context.
 
 When you reconnect, Continuum sends the latest workspace state with an operation ID and the last server version it observed. The API checks ownership, deduplicates retries, and compares versions inside a database transaction. If another device has already changed the workspace, the server returns a conflict instead of silently overwriting it.
 
