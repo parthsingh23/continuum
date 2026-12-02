@@ -113,6 +113,11 @@ export default function WorkspaceApp() {
   }, []);
 
   useEffect(() => {
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
+      void navigator.serviceWorker.register("/sw.js").catch(() => {
+        setMessage("Offline app shell could not be registered in this browser.");
+      });
+    }
     let alive = true;
     const refreshNetwork = () => setOnline(navigator.onLine);
     window.addEventListener("online", refreshNetwork);
