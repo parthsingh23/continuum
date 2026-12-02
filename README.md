@@ -14,7 +14,7 @@ Continuum is an offline-first workspace built around one promise: your work rema
 - Use client-generated workspace IDs so retrying initial creation is safe.
 - Apply updates with optimistic version checks and idempotency keys.
 - Receive explicit HTTP 409 version conflicts and choose whether to accept the server state or reapply local changes.
-- Preserve operational state: active UI panel, workflow stage, selected components, navigation trail, unfinished draft, last focused field, and temporary calculations.
+- Preserve operational state: active UI panel, workflow stage, selected components, navigation trail, unfinished draft, partial-action progress, last focused field, and temporary calculations.
 - Keep immutable server snapshots and restore an older snapshot as a new version.
 - Export and import JSON backups.
 
