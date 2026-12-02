@@ -96,11 +96,8 @@ export default function WorkspaceApp() {
     setError("");
     try {
       const sorted = [...next].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-      const previous = workspaces;
+      await replaceWorkspaces(sorted);
       setWorkspaces(sorted);
-      await Promise.all(sorted.map((workspace) => putWorkspace(workspace)));
-      const nextIds = new Set(sorted.map((workspace) => workspace.id));
-      await Promise.all(previous.filter((workspace) => !nextIds.has(workspace.id)).map((workspace) => deleteWorkspace(workspace.id)));
       setMessage(successMessage);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not persist your changes.");
@@ -110,7 +107,7 @@ export default function WorkspaceApp() {
         // Preserve the original persistence error for the user.
       }
     }
-  }, [workspaces]);
+  }, []);
 
   async function createWorkspace(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
