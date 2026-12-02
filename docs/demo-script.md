@@ -2,14 +2,14 @@
 
 ## 1. Introduce the problem (30 seconds)
 
-“Work gets interrupted by dropped connections, browser restarts, and switching contexts. Continuum is a local-first workspace prototype that keeps notes and tasks available in the browser and makes the persistence boundary visible.”
+“Work gets interrupted by dropped connections and browser restarts. Continuum is a local-first workspace prototype that keeps notes and tasks available in the browser.”
 
-## 2. Create real data (60 seconds)
+## 2. Create and edit real data (75 seconds)
 
-1. Open the app.
-2. Create a workspace named `Hackathon research`.
-3. Add two tasks and a short note.
-4. Rename the workspace and open it again.
+1. Create a workspace named `Hackathon research`.
+2. Add two tasks and write a short note.
+3. Rename the workspace.
+4. Complete one task and remove another.
 
 ## 3. Prove persistence (45 seconds)
 
@@ -31,9 +31,9 @@
 2. Import the JSON backup.
 3. Explain that this is a portable recovery path for the prototype, not automatic cross-device sync.
 
-## 6. Explain the distributed-systems roadmap honestly (45 seconds)
+## 6. Explain the distributed-systems roadmap (45 seconds)
 
-Describe the intended idempotent outbox, version-based optimistic concurrency, 409 conflict response, and server snapshots. State clearly that remote sync, login, and PostgreSQL workspace persistence are not implemented in this submission.
+Describe the intended idempotent outbox, version-based optimistic concurrency, 409 conflict response, and server snapshots. State clearly that remote sync, login, and PostgreSQL workspace persistence are not implemented.
 
 ## Reset
 
