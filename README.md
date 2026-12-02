@@ -73,7 +73,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The API URL is configured by `NEXT_PUBLIC_API_URL`.\n\nThe service worker is registered in production mode. To test offline reload and PWA installation, use Docker Compose or run `npm run build` followed by `npm run start`; the development server intentionally does not register the service worker.
+Open http://localhost:3000. The API URL is configured by `NEXT_PUBLIC_API_URL`.
+
+The service worker is registered in production mode. To test offline reload and PWA installation, use Docker Compose or run `npm run build` followed by `npm run start`; the development server intentionally does not register the service worker.
 
 ### 4. Run checks
 
