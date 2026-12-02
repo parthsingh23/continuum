@@ -429,6 +429,7 @@ export default function WorkspaceApp() {
         ...workspace,
         remoteId: undefined,
         remoteVersion: undefined,
+        context: workspace.context ?? defaultWorkspaceContext(),
       }));
       await replaceWorkspaces(imported);
       for (const workspace of imported) await saveWorkspaceAndQueue(workspace);
@@ -667,6 +668,12 @@ export default function WorkspaceApp() {
                   <button onClick={() => void resolveConflict("remote")} className="rounded-lg border border-white/15 px-3 py-2 text-xs">Use server version</button>
                   <button onClick={() => void resolveConflict("local")} className="rounded-lg bg-amber-200 px-3 py-2 text-xs font-semibold text-slate-950">Keep my changes and reapply</button>
                 </div>
+              </div>
+            )}
+
+            {activeWorkspace && activeContext.activePanel === "recovery" && (!activeWorkspace.remoteId || snapshots.length === 0) && (
+              <div className="mt-5 rounded-2xl border border-dashed border-white/10 p-6 text-sm text-slate-400">
+                {activeWorkspace.remoteId ? "No recovery points have been loaded yet. Reconnect and refresh from cloud." : "Sync this workspace to create server recovery points."}
               </div>
             )}
 
