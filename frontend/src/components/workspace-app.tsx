@@ -71,6 +71,7 @@ export default function WorkspaceApp() {
   const [password, setPassword] = useState("");
   const [user, setUser] = useState<RemoteUser | null>(null);
   const [snapshots, setSnapshots] = useState<RemoteSnapshot[]>([]);
+  const [conflict, setConflict] = useState<{ currentVersion: number; currentState: { title: string; note?: string; tasks?: WorkspaceTask[] } } | null>(null);
   const [online, setOnline] = useState(false);
   const [ready, setReady] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -203,12 +204,14 @@ export default function WorkspaceApp() {
         completed += 1;
       }
       await refreshPending();
+      setConflict(null);
       setMessage(completed ? `Synced ${completed} workspace update(s) with the server.` : "Everything is already synchronized.");
       await loadSnapshots(activeWorkspace);
     } catch (reason) {
       const detail = (reason as Error & { detail?: { code?: string; current_version?: number } }).detail;
       if (detail?.code === "VERSION_CONFLICT") {
-        setError(`Sync conflict: server is at version ${detail.current_version}. Your local changes remain safely queued. Review the remote snapshot before resolving.`);
+        setConflict({ currentVersion: detail.current_version ?? 1, currentState: detail.current_state ?? { title: "Remote version" } });
+        setError(`Sync conflict: server is at version ${detail.current_version}. Your local changes remain safely queued.`);
       } else {
         setError(reason instanceof Error ? reason.message : "Sync failed. Your local outbox has been retained.");
       }
@@ -262,6 +265,36 @@ export default function WorkspaceApp() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Snapshot restore failed.");
     }
+  }
+
+  async function resolveConflict(choice: "remote" | "local") {
+    if (!activeWorkspace || !conflict) return;
+    if (choice === "remote") {
+      const accepted: Workspace = {
+        ...activeWorkspace,
+        title: conflict.currentState.title,
+        note: conflict.currentState.note ?? "",
+        tasks: conflict.currentState.tasks ?? [],
+        remoteVersion: conflict.currentVersion,
+        updatedAt: new Date().toISOString(),
+      };
+      await putWorkspace(accepted);
+      await removePendingSync(accepted.id);
+      setWorkspaces((current) => current.map((item) => item.id === accepted.id ? accepted : item));
+      setConflict(null);
+      await refreshPending();
+      setError("");
+      setMessage("Accepted the server version. Your previous local draft was not uploaded.");
+      return;
+    }
+    const rebased: Workspace = { ...activeWorkspace, remoteVersion: conflict.currentVersion };
+    await putWorkspace(rebased);
+    await saveWorkspaceAndQueue(rebased);
+    setWorkspaces((current) => current.map((item) => item.id === rebased.id ? rebased : item));
+    setConflict(null);
+    setError("");
+    await refreshPending();
+    setMessage("Local changes are queued against the latest server version. Sync again to apply them.");
   }
 
   async function createWorkspace(event: FormEvent<HTMLFormElement>) {
@@ -460,6 +493,21 @@ export default function WorkspaceApp() {
               </div>
             ) : (
               <div className="grid min-h-80 place-items-center rounded-2xl border border-dashed border-white/10 p-8 text-center"><div><p className="text-lg font-medium">Start with a workspace</p><p className="mt-2 text-sm text-slate-500">Create one from the left panel. It will be saved locally.</p></div></div>
+            )}
+
+            {conflict && activeWorkspace && (
+              <div className="mt-5 rounded-2xl border border-amber-300/30 bg-amber-300/[0.06] p-5">
+                <h3 className="text-sm font-semibold text-amber-100">Version conflict detected</h3>
+                <p className="mt-2 text-xs leading-5 text-amber-100/75">The server has a newer version (v{conflict.currentVersion}). Nothing was overwritten. Choose which state should become the next version.</p>
+                <div className="mt-3 rounded-lg bg-black/20 p-3 text-xs text-slate-300">
+                  <p className="font-medium">Server title: {conflict.currentState.title}</p>
+                  <p className="mt-1 text-slate-400">Your local title: {activeWorkspace.title}</p>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button onClick={() => void resolveConflict("remote")} className="rounded-lg border border-white/15 px-3 py-2 text-xs">Use server version</button>
+                  <button onClick={() => void resolveConflict("local")} className="rounded-lg bg-amber-200 px-3 py-2 text-xs font-semibold text-slate-950">Keep my changes and reapply</button>
+                </div>
+              </div>
             )}
 
             {activeWorkspace?.remoteId && snapshots.length > 0 && (
