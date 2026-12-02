@@ -18,7 +18,8 @@
 - Production mode rejects the development signing secret.
 - Owner-scoped workspace reads, writes, snapshot queries, and deletes.
 - Database credentials remain on the server.
-- No session token is written to IndexedDB or localStorage.\n- The service worker caches only the application shell and static assets; authenticated API responses are excluded.
+- No session token is written to IndexedDB or localStorage.
+- The service worker caches only the application shell and static assets; authenticated API responses are excluded.
 - Workspace state is validated as JSON objects by Pydantic.
 
 ## Risks and mitigations required before public launch
