@@ -1,5 +1,6 @@
 from datetime import datetime
 from typing import Any
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -20,6 +21,7 @@ class UserResponse(BaseModel):
 
 
 class WorkspaceCreate(BaseModel):
+    id: UUID | None = None
     title: str = Field(min_length=1, max_length=120)
     state: dict[str, Any] = Field(default_factory=dict)
 
