@@ -53,17 +53,13 @@ services:
       api:
         condition: service_healthy
 
-volumes:
-  continuum-postgres:
-  caddy-data:
-  caddy-config:
-
   caddy:
     image: caddy:2-alpine
     profiles: ["public"]
     restart: unless-stopped
     environment:
       APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN when using the public profile}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL when using the public profile}
     ports:
       - "80:80"
       - "443:443"
@@ -75,3 +71,8 @@ volumes:
     depends_on:
       web:
         condition: service_started
+
+volumes:
+  continuum-postgres:
+  caddy-data:
+  caddy-config:
