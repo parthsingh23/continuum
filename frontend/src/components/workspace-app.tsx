@@ -248,7 +248,8 @@ export default function WorkspaceApp() {
       await refreshPending();
       setConflict(null);
       setMessage(completed ? `Synced ${completed} workspace update(s) with the server.` : "Everything is already synchronized.");
-      await loadSnapshots(activeWorkspace);
+      const latestActive = (await listWorkspaces()).find((item) => item.id === activeId) ?? null;
+      await loadSnapshots(latestActive);
     } catch (reason) {
       const detail = (reason as Error & { detail?: { code?: string; current_version?: number; current_state?: { title: string; note?: string; tasks?: WorkspaceTask[] } } }).detail;
       if (detail?.code === "VERSION_CONFLICT") {
