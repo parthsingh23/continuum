@@ -7,7 +7,7 @@
 ## 2. Offline-first workflow (60 seconds)
 
 1. Sign in or create an account.
-2. Create a workspace with a note and two tasks.
+2. Create a workspace with a note and two tasks.\n3. Open the Activity tab, change the workflow stage, select components, and enter an unfinished draft plus a temporary calculation.\n4. Return to the Workspace tab and note the current UI position.
 3. Use DevTools Network > Offline.
 4. Edit the note and tasks.
 5. Refresh while offline.
@@ -25,7 +25,7 @@
 1. Open a private/incognito browser window or a second browser profile.
 2. Sign in using the same account.
 3. Click **Restore from cloud**.
-4. Open the restored workspace and show its server version.
+4. Open the restored workspace and show its server version.\n5. Show that its active panel, workflow stage, selected components, navigation, unfinished draft, and temporary calculation were restored.
 5. Make a small change on the second profile and sync it.
 
 ## 5. Demonstrate conflict handling (90 seconds)
