@@ -4,11 +4,25 @@ export type WorkspaceTask = {
   completed: boolean;
 };
 
+export type WorkspaceContext = {
+  activePanel: "workspace" | "activity" | "recovery";
+  workflowStage: "draft" | "in-progress" | "review";
+  selectedComponents: string[];
+  navigationPath: string[];
+  unsavedDraft: string;
+  temporaryCalculation: {
+    expression: string;
+    result: string;
+  };
+  lastFocusedField: string;
+};
+
 export type Workspace = {
   id: string;
   title: string;
   note: string;
   tasks: WorkspaceTask[];
+  context?: WorkspaceContext;
   createdAt: string;
   updatedAt: string;
   remoteId?: string;
@@ -26,6 +40,6 @@ export type PendingSync = {
   operationId: string;
   expectedVersion: number;
   title: string;
-  state: { note: string; tasks: WorkspaceTask[] };
+  state: { note: string; tasks: WorkspaceTask[]; context?: WorkspaceContext };
   queuedAt: string;
 };
