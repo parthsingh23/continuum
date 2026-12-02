@@ -15,7 +15,7 @@ import type { PendingSync, Workspace, WorkspaceBackup, WorkspaceTask } from "@/l
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1").replace(/\/$/, "");
 
 type RemoteUser = { id: string; email: string };
-type RemoteWorkspace = { id: string; version: number; title: string; state: { note?: string; tasks?: WorkspaceTask[] }; created_at: string; updated_at: string };
+type RemoteWorkspace = { id: string; version: number; title: string; state: { note?: string; tasks?: WorkspaceTask[] }; created_at: string; updated_at: string; idempotent_replay?: boolean };
 type RemoteSnapshot = { version: number; title: string; state: { note?: string; tasks?: WorkspaceTask[] } };
 
 async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -225,9 +225,22 @@ export default function WorkspaceApp() {
               state: operation.state,
             }),
           });
-          // A previous create may have committed even if its response was lost.
-          // If the queued state is newer, immediately apply it as a versioned update.
-          if (remote.title !== operation.title || JSON.stringify(remote.state) !== JSON.stringify(operation.state)) {
+          // If a previous create committed but its response was lost, a later
+          // remote version may include another device's edits. Never overwrite it.
+          if (remote.idempotent_replay && remote.version > 1) {
+            const retryConflict = new Error("A previous create was committed and the server has since advanced.");
+            Object.assign(retryConflict, {
+              detail: {
+                code: "VERSION_CONFLICT",
+                current_version: remote.version,
+                current_state: { title: remote.title, ...remote.state },
+              },
+            });
+            throw retryConflict;
+          }
+          // A retried create at version 1 can safely receive this device's queued edits.
+          if (remote.title !== operation.title || remote.state.note !== operation.state.note ||
+              JSON.stringify(remote.state.tasks ?? []) !== JSON.stringify(operation.state.tasks ?? [])) {
             remote = await apiRequest<RemoteWorkspace>(`/workspaces/${remote.id}/sync`, {
               method: "POST",
               body: JSON.stringify({
