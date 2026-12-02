@@ -113,7 +113,7 @@ docker compose up --build
 
 Open http://localhost:3000. The API is also bound to localhost:8000 for local inspection. PostgreSQL data is stored in the named `continuum-postgres` volume.
 
-For a public deployment, put the stack behind an HTTPS reverse proxy, set `ENVIRONMENT=production`, set `APP_ORIGIN` to the exact HTTPS frontend origin, replace both secrets, and configure persistent database backups. Do not expose the database port publicly.
+For a public deployment, point your domain DNS to the server, set `ENVIRONMENT=production`, `APP_DOMAIN`, `ACME_EMAIL`, and `APP_ORIGIN=https://your-domain` in the root `.env`, then run `docker compose --profile public up --build -d`. Caddy obtains and renews HTTPS certificates automatically. Replace both secrets and configure persistent database backups. PostgreSQL remains private; the API and web containers bind their debug ports to localhost only.
 
 ## Sync protocol
 
