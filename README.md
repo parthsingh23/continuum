@@ -1,75 +1,85 @@
 # Continuum
 
-**WD-01 · StateSync Web** — an offline-first workspace that helps people resume work across browser sessions and devices.
+**WD-01 · StateSync Web**
 
-> Hackathon build in progress. This initial milestone provides a typed Next.js client, a FastAPI health API, tests, and the engineering foundation for durable local state and synchronization.
+Continuum is an offline-first workspace prototype for keeping notes and tasks accessible when the network is unreliable. The browser is the immediate source of truth for the local demo; a future authenticated sync service can reconcile it with server snapshots.
 
-## Product scope
+## What this submission demonstrates
 
-Continuum preserves workspace state (tasks, notes, and resource references), supports local work while offline, and reconciles changes with a server when connectivity returns.
+- Create, rename, and delete workspaces.
+- Edit workspace notes and task lists.
+- Persist changes in IndexedDB across reloads.
+- Continue editing while offline; the browser's online state is shown in the UI.
+- Export and import a workspace JSON backup.
+- Keep local data visible and intact when the network is unavailable.
 
-### MVP sequence
+## Important scope boundary
 
-1. Workspace CRUD and state snapshots.
-2. IndexedDB persistence and offline editing.
-3. A retryable sync outbox with idempotent operations.
-4. Version checks and explicit conflict responses.
-5. Cross-device restore from server snapshots.
+This repository demonstrates **local-first persistence**, not production cross-device synchronization. The FastAPI service exposes a health endpoint only. There is no account system, authoritative PostgreSQL workspace store, remote sync API, or multi-device restore yet. The UI must not be interpreted as confirming remote sync. These limitations are documented rather than hidden.
 
-**Non-goal for the first milestone:** real-time collaborative editing or CRDT-based merging. The MVP uses optimistic concurrency with explicit conflict handling; it must not silently overwrite stale state.
+## Architecture
 
-## Repository layout
+- `frontend/`: Next.js App Router, TypeScript, Tailwind CSS, IndexedDB via the browser platform.
+- `backend/`: FastAPI health API.
+- `docs/`: architecture, API contract, demo script, and submission checklist.
+- `.github/workflows/ci.yml`: backend and frontend checks using committed lockfiles.
 
-- `backend/`: FastAPI application and pytest suite
-- `frontend/`: Next.js App Router application
-- `docs/`: architecture and API contract
-- `.github/`: CI workflow
+## Run locally (Windows PowerShell)
 
-## Prerequisites
-
-- Python 3.12+
-- Node.js 20.9+
-- PostgreSQL 16+ (not required for the health endpoint)
-
-## Local development
-
-### Backend (PowerShell)
-
-```powershell
-cd backend
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -e ".[dev]"
-Copy-Item .env.example .env
-uvicorn app.main:app --reload
-```
-
-API docs: http://127.0.0.1:8000/docs
-
-Run tests with `pytest` from `backend/`.
-
-### Frontend (PowerShell)
+### Frontend
 
 ```powershell
 cd frontend
-npm install
+npm ci
 Copy-Item .env.example .env.local
 npm run dev
 ```
 
 Open http://localhost:3000.
 
-## Environment variables
+### Backend (optional for the local-first demo)
 
-See `backend/.env.example` and `frontend/.env.example`. Never commit real credentials or production secrets.
+In a second terminal:
 
-## Engineering rules
+```powershell
+cd backend
+uv sync --locked --extra dev
+Copy-Item .env.example .env
+uv run uvicorn app.main:app --reload
+```
 
-- A feature commit is made only after its relevant checks pass.
-- Sync writes must be idempotent and version-aware.
-- Offline data is user data: do not silently discard it on errors or conflicts.
-- Keep API schemas explicit and validate at the boundary.
+API docs: http://127.0.0.1:8000/docs  
+Health: http://127.0.0.1:8000/api/v1/health
 
-## Status
+## Run checks
 
-The repository foundation is implemented. The health endpoint and frontend starter are the initial vertical slice; workspace persistence and synchronization are subsequent milestones.
+Backend:
+
+```powershell
+cd backend
+uv sync --locked --extra dev
+uv run ruff check app tests
+uv run pytest
+```
+
+Frontend:
+
+```powershell
+cd frontend
+npm ci
+npm run lint
+npm run typecheck
+npm run build
+```
+
+## Demo
+
+Follow [the submission demo script](docs/demo-script.md). It includes online/offline editing and reload persistence, plus an explicit limitation statement.
+
+## Data and privacy
+
+Workspace content is stored in this browser's IndexedDB. Clearing site data or using a different browser/profile can remove or make that data unavailable. Export regular JSON backups. Do not put passwords, API keys, or other secrets in workspace content. No user account or remote storage is currently provided.
+
+## Project status
+
+This is a hackathon prototype demonstrating local-first workspace continuity. It is not a production-ready multi-device sync service.
