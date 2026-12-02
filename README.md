@@ -7,7 +7,7 @@ Continuum is an offline-first workspace built around one promise: your work rema
 ## What works
 
 - Create and edit workspaces, notes, and tasks in the browser.
-- Persist local state in IndexedDB.
+- Install as a Progressive Web App with a cached offline application shell.\n- Persist local state in IndexedDB.
 - Queue the latest full workspace state in a durable IndexedDB outbox.
 - Register and sign in using an API-managed HttpOnly session cookie.
 - Synchronize local workspaces to a PostgreSQL-backed FastAPI service.
