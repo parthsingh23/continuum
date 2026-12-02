@@ -208,7 +208,7 @@ export default function WorkspaceApp() {
       setMessage(completed ? `Synced ${completed} workspace update(s) with the server.` : "Everything is already synchronized.");
       await loadSnapshots(activeWorkspace);
     } catch (reason) {
-      const detail = (reason as Error & { detail?: { code?: string; current_version?: number } }).detail;
+      const detail = (reason as Error & { detail?: { code?: string; current_version?: number; current_state?: { title: string; note?: string; tasks?: WorkspaceTask[] } } }).detail;
       if (detail?.code === "VERSION_CONFLICT") {
         setConflict({ currentVersion: detail.current_version ?? 1, currentState: detail.current_state ?? { title: "Remote version" } });
         setError(`Sync conflict: server is at version ${detail.current_version}. Your local changes remain safely queued.`);
