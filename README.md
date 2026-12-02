@@ -2,63 +2,83 @@
 
 **WD-01 · StateSync Web**
 
-Continuum is an offline-first workspace prototype for keeping notes and tasks accessible when the network is unreliable. The browser is the immediate source of truth for the local demo; a future authenticated sync service can reconcile it with server snapshots.
+Continuum is an offline-first workspace built around one promise: your work remains usable when connectivity disappears, and reconnecting should reconcile changes without silently overwriting another device.
 
-## What this submission demonstrates
+## What works
 
-- Create, rename, and delete workspaces.
-- Edit workspace notes and task lists.
-- Persist changes in IndexedDB across reloads.
-- Continue editing while offline; the browser's online state is shown in the UI.
-- Export and import a workspace JSON backup.
-- Keep local data visible and intact when the network is unavailable.
-
-## Important scope boundary
-
-This repository demonstrates **local-first persistence**, not production cross-device synchronization. The FastAPI service exposes a health endpoint only. There is no account system, authoritative PostgreSQL workspace store, remote sync API, or multi-device restore yet. The UI must not be interpreted as confirming remote sync. These limitations are documented rather than hidden.
+- Create and edit workspaces, notes, and tasks in the browser.
+- Persist local state in IndexedDB.
+- Queue the latest full workspace state in a durable IndexedDB outbox.
+- Register and sign in using an API-managed HttpOnly session cookie.
+- Synchronize local workspaces to a PostgreSQL-backed FastAPI service.
+- Use client-generated workspace IDs so retrying initial creation is safe.
+- Apply updates with optimistic version checks and idempotency keys.
+- Receive explicit HTTP 409 version conflicts and choose whether to accept the server state or reapply local changes.
+- Keep immutable server snapshots and restore an older snapshot as a new version.
+- Export and import JSON backups.
 
 ## Architecture
 
-- `frontend/`: Next.js App Router, TypeScript, Tailwind CSS, IndexedDB via the browser platform.
-- `backend/`: FastAPI health API.
-- `docs/`: architecture, API contract, demo script, and submission checklist.
-- `.github/workflows/ci.yml`: backend and frontend checks using committed lockfiles.
+- **Next.js / TypeScript:** workspace UI and sync orchestration.
+- **IndexedDB:** durable local workspace records and a coalescing outbox.
+- **FastAPI:** authentication, ownership checks, versioned sync, and snapshot endpoints.
+- **SQLAlchemy 2 + PostgreSQL:** authoritative remote state and operation ledger.
+- **Alembic:** versioned database migrations.
+
+The browser writes locally first. A remote acknowledgement is recorded only after the API confirms the operation. A version conflict leaves the outbox entry in place until the user chooses a resolution.
 
 ## Run locally (Windows PowerShell)
 
-### Frontend
+### 1. PostgreSQL
 
-```powershell
-cd frontend
-npm ci
-Copy-Item .env.example .env.local
-npm run dev
+Create a database and user in PostgreSQL. For example, from psql as an administrator:
+
+```sql
+CREATE USER continuum WITH PASSWORD 'replace-this-password';
+CREATE DATABASE continuum OWNER continuum;
 ```
 
-Open http://localhost:3000.
+Do not use that example password in a deployed environment.
 
-### Backend (optional for the local-first demo)
-
-In a second terminal:
+### 2. Backend
 
 ```powershell
 cd backend
-uv sync --locked --extra dev
 Copy-Item .env.example .env
+```
+
+Edit `.env` and set `DATABASE_URL` to your PostgreSQL credentials and `SECRET_KEY` to a long random value. Then:
+
+```powershell
+uv sync --extra dev
+uv run alembic upgrade head
 uv run uvicorn app.main:app --reload
 ```
 
-API docs: http://127.0.0.1:8000/docs  
-Health: http://127.0.0.1:8000/api/v1/health
+API docs: http://localhost:8000/docs  
+Liveness: http://localhost:8000/api/v1/health  
+Database readiness: http://localhost:8000/api/v1/health/ready
 
-## Run checks
+### 3. Frontend
+
+In another terminal:
+
+```powershell
+cd frontend
+Copy-Item .env.example .env.local
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. The API URL is configured by `NEXT_PUBLIC_API_URL`.
+
+### 4. Run checks
 
 Backend:
 
 ```powershell
 cd backend
-uv sync --locked --extra dev
-uv run ruff check app tests
+uv run ruff check app tests migrations
 uv run pytest
 ```
 
@@ -66,20 +86,31 @@ Frontend:
 
 ```powershell
 cd frontend
-npm ci
 npm run lint
 npm run typecheck
 npm run build
 ```
 
+## Sync protocol
+
+A new workspace uses its client-generated UUID as the server ID. This makes workspace creation retryable if the server commits but the browser loses the response.
+
+Subsequent updates send:
+- `operation_id`: unique UUID used as the idempotency key.
+- `expected_version`: last server version acknowledged by this client.
+- `title` and `state`: complete workspace state.
+
+The API locks the workspace row, checks ownership, checks the idempotency ledger, and compares the expected version before committing. A stale update returns `409 VERSION_CONFLICT` with the current server version and state. The browser retains the queued local state and presents explicit resolution choices.
+
+## Current limitations
+
+- The frontend uses an explicit **Sync now** action; it does not yet silently sync in the background.
+- Deleting a previously synchronized workspace requires an active connection. Offline delete tombstones are not implemented.
+- Session cookies use HttpOnly and SameSite=Lax, and unsafe requests with a browser Origin are checked against the CORS allowlist. Production still requires HTTPS, a strong secret, and deployment-level security review.
+- There is no password reset, email verification, rate limiting, device management, or account recovery.
+- PostgreSQL is required for real remote sync. The backend tests use isolated SQLite in-memory databases.
+- Snapshot restore is explicit and creates a new version; it does not rewrite snapshot history.
+
 ## Demo
 
-Follow [the submission demo script](docs/demo-script.md). It includes online/offline editing and reload persistence, plus an explicit limitation statement.
-
-## Data and privacy
-
-Workspace content is stored in this browser's IndexedDB. Clearing site data or using a different browser/profile can remove or make that data unavailable. Export regular JSON backups. Do not put passwords, API keys, or other secrets in workspace content. No user account or remote storage is currently provided.
-
-## Project status
-
-This is a hackathon prototype demonstrating local-first workspace continuity. It is not a production-ready multi-device sync service.
+Follow [the demo script](docs/demo-script.md). Demonstrate offline editing, then sync from a second browser profile using the same account to prove cross-device restore. Finish by showing a version conflict and the two resolution paths.
