@@ -81,9 +81,10 @@ export async function deleteWorkspace(id: string): Promise<void> {
 export async function replaceWorkspaces(workspaces: Workspace[]): Promise<void> {
   const database = await openDatabase();
   return new Promise((resolve, reject) => {
-    const transaction = database.transaction(STORE_NAME, "readwrite");
+    const transaction = database.transaction([STORE_NAME, "outbox"], "readwrite");
     const store = transaction.objectStore(STORE_NAME);
     store.clear();
+    transaction.objectStore("outbox").clear();
     for (const workspace of workspaces) store.put(workspace);
     transaction.oncomplete = () => {
       database.close();
