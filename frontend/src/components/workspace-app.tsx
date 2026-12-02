@@ -630,9 +630,9 @@ export default function WorkspaceApp() {
               <div className="grid gap-5 xl:grid-cols-2">
                 <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
                   <label className="mb-2 block text-sm font-medium" htmlFor="workspace-title">Workspace title</label>
-                  <input disabled={syncing} id="workspace-title" value={activeWorkspace.title} maxLength={80} onChange={(event) => void updateActive({ title: event.target.value })} className="mb-5 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none focus:border-indigo-300/60" />
+                  <input disabled={syncing} id="workspace-title" onFocus={() => void updateActive({ context: { ...activeContext, lastFocusedField: "workspace-title" } })} value={activeWorkspace.title} maxLength={80} onChange={(event) => void updateActive({ title: event.target.value })} className="mb-5 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none focus:border-indigo-300/60" />
                   <label className="mb-2 block text-sm font-medium" htmlFor="workspace-note">Notes</label>
-                  <textarea disabled={syncing} id="workspace-note" value={activeWorkspace.note} maxLength={20000} onChange={(event) => void updateActive({ note: event.target.value })} placeholder="Capture context, decisions, links, and the next thing to do…" className="min-h-64 w-full resize-y rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm leading-6 outline-none focus:border-indigo-300/60" />
+                  <textarea disabled={syncing} id="workspace-note" onFocus={() => void updateActive({ context: { ...activeContext, lastFocusedField: "workspace-note" } })} value={activeWorkspace.note} maxLength={20000} onChange={(event) => void updateActive({ note: event.target.value })} placeholder="Capture context, decisions, links, and the next thing to do…" className="min-h-64 w-full resize-y rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm leading-6 outline-none focus:border-indigo-300/60" />
                 </div>
                 <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
                   <div className="mb-4 flex items-center justify-between"><h3 className="text-sm font-semibold">Tasks</h3><span className="text-xs text-slate-500">{activeWorkspace.tasks.filter((task) => task.completed).length} of {activeWorkspace.tasks.length} complete</span></div>
@@ -643,9 +643,9 @@ export default function WorkspaceApp() {
                   <div className="space-y-2">
                     {activeWorkspace.tasks.map((task) => (
                       <label key={task.id} className="flex items-center gap-3 rounded-xl border border-white/5 bg-black/10 p-3">
-                        <input type="checkbox" checked={task.completed} onChange={(event) => void updateActive({ tasks: activeWorkspace.tasks.map((item) => item.id === task.id ? { ...item, completed: event.target.checked } : item) })} className="h-4 w-4 accent-indigo-300" />
+                        <input disabled={syncing} type="checkbox" checked={task.completed} onChange={(event) => void updateActive({ tasks: activeWorkspace.tasks.map((item) => item.id === task.id ? { ...item, completed: event.target.checked } : item) })} className="h-4 w-4 accent-indigo-300" />
                         <span className={`min-w-0 flex-1 text-sm ${task.completed ? "text-slate-500 line-through" : "text-slate-200"}`}>{task.title}</span>
-                        <button type="button" aria-label={`Remove ${task.title}`} onClick={() => void updateActive({ tasks: activeWorkspace.tasks.filter((item) => item.id !== task.id) })} className="text-xs text-slate-500 hover:text-rose-200">Remove</button>
+                        <button disabled={syncing} type="button" aria-label={`Remove ${task.title}`} onClick={() => void updateActive({ tasks: activeWorkspace.tasks.filter((item) => item.id !== task.id) })} className="text-xs text-slate-500 hover:text-rose-200">Remove</button>
                       </label>
                     ))}
                     {activeWorkspace.tasks.length === 0 && <p className="rounded-xl border border-dashed border-white/10 p-5 text-center text-sm text-slate-500">No tasks. Add the next action above.</p>}
