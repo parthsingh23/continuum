@@ -78,3 +78,46 @@ def test_workspace_data_is_private_to_owner(client: TestClient) -> None:
     register(client, "two@example.com")
     response = client.get(f"/api/v1/workspaces/{workspace_id}")
     assert response.status_code == 404
+
+
+
+def test_snapshot_restore_creates_new_version_and_retry_is_idempotent(client: TestClient) -> None:
+    register(client)
+    created = client.post("/api/v1/workspaces", json={"title": "Timeline", "state": {"note": "first", "tasks": []}})
+    workspace_id = created.json()["id"]
+    first_update = {
+        "operation_id": "18f7d79e-fd11-4d9e-a7c0-8d7f6a1a0e3c",
+        "expected_version": 1,
+        "title": "Timeline",
+        "state": {"note": "second", "tasks": []},
+    }
+    assert client.post(f"/api/v1/workspaces/{workspace_id}/sync", json=first_update).status_code == 200
+    restore = {
+        "operation_id": "25e68d3b-f84b-49f7-b0d5-fd55cc79a4df",
+        "expected_version": 2,
+        "title": "ignored-by-restore",
+        "state": {},
+    }
+    restored = client.post(f"/api/v1/workspaces/{workspace_id}/snapshots/1/restore", json=restore)
+    assert restored.status_code == 200
+    assert restored.json()["version"] == 3
+    assert restored.json()["state"]["note"] == "first"
+
+    replay = client.post(f"/api/v1/workspaces/{workspace_id}/snapshots/1/restore", json=restore)
+    assert replay.status_code == 200
+    assert replay.json()["version"] == 3
+    assert replay.json()["idempotent_replay"] is True
+
+
+def test_workspace_creation_with_same_client_id_is_retryable(client: TestClient) -> None:
+    from uuid import uuid4
+
+    register(client)
+    workspace_id = str(uuid4())
+    payload = {"id": workspace_id, "title": "Retry-safe", "state": {"note": "kept"}}
+    first = client.post("/api/v1/workspaces", json=payload)
+    second = client.post("/api/v1/workspaces", json=payload)
+    assert first.status_code == 201
+    assert second.status_code == 201
+    assert first.json()["id"] == second.json()["id"]
+    assert len(client.get("/api/v1/workspaces").json()) == 1
