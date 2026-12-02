@@ -597,7 +597,7 @@ export default function WorkspaceApp() {
                     <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-200">Recoverable state capsule</p>
                     <p className="mt-1 text-xs text-slate-400">Continuum preserves more than document content: where you were, what you selected, and unfinished work.</p>
                   </div>
-                  <span className="rounded-full border border-emerald-300/20 px-2.5 py-1 text-[11px] text-emerald-200">Owner · checked by API</span>
+                  <span className="rounded-full border border-emerald-300/20 px-2.5 py-1 text-[11px] text-emerald-200">{activeWorkspace.remoteId ? "Remote workspace · owner access rechecked by API" : "Local draft · access checked when synced"}</span>
                 </div>
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
                   <div>
