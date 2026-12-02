@@ -155,7 +155,11 @@ def restore_snapshot(workspace_id: UUID, version: int, payload: SyncRequest, db:
     if previous:
         if previous.workspace_id != workspace.id:
             raise HTTPException(status_code=409, detail={"code": "IDEMPOTENCY_KEY_REUSED"})
-        return as_response(workspace, replay=True)
+        snapshot_result = db.scalar(select(WorkspaceSnapshot).where(
+            WorkspaceSnapshot.workspace_id == workspace.id,
+            WorkspaceSnapshot.version == previous.resulting_version,
+        ))
+        return as_snapshot_response(snapshot_result) if snapshot_result else as_response(workspace, replay=True)
     snapshot = db.scalar(select(WorkspaceSnapshot).where(
         WorkspaceSnapshot.workspace_id == workspace.id,
         WorkspaceSnapshot.version == version,
