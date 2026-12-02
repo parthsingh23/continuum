@@ -44,6 +44,7 @@ function defaultWorkspaceContext(): WorkspaceContext {
     unsavedDraft: "",
     temporaryCalculation: { expression: "", result: "" },
     lastFocusedField: "workspace-title",
+    inProgressAction: { label: "", currentStep: 0, totalSteps: 0 },
   };
 }
 function makeWorkspace(title: string): Workspace {
@@ -618,6 +619,14 @@ export default function WorkspaceApp() {
                     <p className="mb-2 text-xs text-slate-400">Temporary calculation</p>
                     <input value={activeContext.temporaryCalculation.expression} onChange={(event) => void updateActive({ context: { ...activeContext, temporaryCalculation: { ...activeContext.temporaryCalculation, expression: event.target.value } } })} placeholder="Expression / working" className="mb-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none focus:border-indigo-300/60" />
                     <input value={activeContext.temporaryCalculation.result} onChange={(event) => void updateActive({ context: { ...activeContext, temporaryCalculation: { ...activeContext.temporaryCalculation, result: event.target.value } } })} placeholder="Intermediate result" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none focus:border-indigo-300/60" />
+                  </div>
+                </div>
+                <div className="mt-4 rounded-xl border border-white/10 bg-black/10 p-3">
+                  <p className="mb-2 text-xs text-slate-400">Partially completed action</p>
+                  <input value={activeContext.inProgressAction.label} onChange={(event) => void updateActive({ context: { ...activeContext, inProgressAction: { ...activeContext.inProgressAction, label: event.target.value } } })} placeholder="e.g. Review Q3 dataset" className="mb-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm outline-none focus:border-indigo-300/60" />
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="text-[11px] text-slate-500">Current step<input type="number" min={0} max={1000} value={activeContext.inProgressAction.currentStep} onChange={(event) => void updateActive({ context: { ...activeContext, inProgressAction: { ...activeContext.inProgressAction, currentStep: Number(event.target.value) } } })} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-slate-200" /></label>
+                    <label className="text-[11px] text-slate-500">Total steps<input type="number" min={0} max={1000} value={activeContext.inProgressAction.totalSteps} onChange={(event) => void updateActive({ context: { ...activeContext, inProgressAction: { ...activeContext.inProgressAction, totalSteps: Number(event.target.value) } } })} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-slate-200" /></label>
                   </div>
                 </div>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[11px] text-slate-500">
