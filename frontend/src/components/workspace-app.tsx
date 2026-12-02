@@ -554,6 +554,26 @@ export default function WorkspaceApp() {
             </div>
 
             {activeWorkspace && (
+              <nav aria-label="Workspace sections" className="mb-5 flex flex-wrap gap-2">
+                {([
+                  ["workspace", "Workspace"],
+                  ["activity", "Activity"],
+                  ["recovery", "Recovery"],
+                ] as const).map(([panel, label]) => (
+                  <button key={panel} onClick={() => void updateActive({
+                    context: {
+                      ...activeContext,
+                      activePanel: panel,
+                      navigationPath: [...activeContext.navigationPath.slice(-3), label],
+                    },
+                  })} className={activeContext.activePanel === panel ? "rounded-lg border border-indigo-300/40 bg-indigo-300/10 px-3 py-2 text-xs text-indigo-100" : "rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-400"}>
+                    {label}
+                  </button>
+                ))}
+              </nav>
+            )}
+
+            {activeWorkspace && activeContext.activePanel === "activity" && (
               <div className="mb-5 rounded-2xl border border-indigo-300/20 bg-indigo-300/[0.035] p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -564,12 +584,8 @@ export default function WorkspaceApp() {
                 </div>
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
                   <div>
-                    <label className="mb-2 block text-xs text-slate-400" htmlFor="active-panel">Active UI position</label>
-                    <select id="active-panel" value={activeContext.activePanel} onChange={(event) => void updateActive({ context: { ...activeContext, activePanel: event.target.value as WorkspaceContext["activePanel"], navigationPath: [...activeContext.navigationPath.slice(-3), event.target.value] } })} className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
-                      <option value="workspace">Workspace editor</option>
-                      <option value="activity">Activity and workflow</option>
-                      <option value="recovery">Recovery timeline</option>
-                    </select>
+                    <p className="mb-2 text-xs text-slate-400">Restored UI position</p>
+                    <p className="rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm capitalize">{activeContext.activePanel}</p>
                   </div>
                   <div>
                     <label className="mb-2 block text-xs text-slate-400" htmlFor="workflow-stage">Workflow stage</label>
@@ -609,7 +625,7 @@ export default function WorkspaceApp() {
                 </div>
               </div>
             )}
-            {activeWorkspace ? (
+            {activeWorkspace && activeContext.activePanel === "workspace" ? (
               <div className="grid gap-5 xl:grid-cols-2">
                 <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
                   <label className="mb-2 block text-sm font-medium" htmlFor="workspace-title">Workspace title</label>
@@ -654,7 +670,7 @@ export default function WorkspaceApp() {
               </div>
             )}
 
-            {activeWorkspace?.remoteId && snapshots.length > 0 && (
+            {activeWorkspace && activeContext.activePanel === "recovery" && activeWorkspace.remoteId && snapshots.length > 0 && (
               <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
                 <h3 className="text-sm font-semibold">Server recovery points</h3>
                 <p className="mt-1 text-xs text-slate-500">Restoring a snapshot creates a new version. It never rewrites history.</p>
